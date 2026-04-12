@@ -1,4 +1,5 @@
 const mqtt = require('mqtt');
+
 require('dotenv').config();
 
 const mqttClient = mqtt.connect(process.env.MQTT_BROKER, {
@@ -7,14 +8,13 @@ const mqttClient = mqtt.connect(process.env.MQTT_BROKER, {
 });
 
 mqttClient.on('connect', () => {
-    console.log("🟢 Đã kết nối thành công tới trạm MQTT Broker!");
-
-    // THÊM DÒNG NÀY: Báo cho Broker biết tôi muốn nghe kênh phản hồi từ mạch ESP
+    console.log("Da ket noi thanh cong toi MQTT Broker.");
     mqttClient.subscribe('iot/ningyao/ack');
+    mqttClient.subscribe('iot/ningyao/control');
 });
 
 mqttClient.on('error', (err) => {
-    console.error("🔴 Lỗi kết nối MQTT:", err.message);
+    console.error("Loi ket noi MQTT:", err.message);
 });
 
 module.exports = mqttClient;

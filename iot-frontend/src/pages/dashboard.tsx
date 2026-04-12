@@ -6,52 +6,63 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 import { useWebSocket } from "@/hooks/useWebSocket";
 
 interface DashboardPageProps {
-    fanOn: boolean; setFanOn: React.Dispatch<React.SetStateAction<boolean>>;
-    lightOn: boolean; setLightOn: React.Dispatch<React.SetStateAction<boolean>>;
-    pumpOn: boolean; setPumpOn: React.Dispatch<React.SetStateAction<boolean>>;
+    fanOn: boolean;
+    setFanOn: React.Dispatch<React.SetStateAction<boolean>>;
+    lightOn: boolean;
+    setLightOn: React.Dispatch<React.SetStateAction<boolean>>;
+    pumpOn: boolean;
+    setPumpOn: React.Dispatch<React.SetStateAction<boolean>>;
     currentTemp: string;
     currentHum: string;
     currentLight: string;
     realChartData: any[];
 }
 
+interface ActionSocketPayload {
+    deviceName: string;
+    actionType: string;
+    status?: string;
+}
+
 const getTempStyle = (val: string) => {
     const t = parseFloat(val);
-    if (isNaN(t)) return { text: "text-gray-900", cardBg: "bg-white border-gray-100", iconBg: "bg-teal-50", iconText: "text-teal-500" };
-    if (t < 20) return { text: "text-blue-600", cardBg: "bg-blue-50 border-blue-200", iconBg: "bg-blue-100", iconText: "text-blue-600" };
-    if (t > 30) return { text: "text-red-600", cardBg: "bg-red-50 border-red-200", iconBg: "bg-red-100", iconText: "text-red-600" };
+    if (isNaN(t))
+        return { text: "text-gray-900", cardBg: "bg-white border-gray-100", iconBg: "bg-teal-50", iconText: "text-teal-500" };
+    if (t < 20)
+        return { text: "text-blue-600", cardBg: "bg-blue-50 border-blue-200", iconBg: "bg-blue-100", iconText: "text-blue-600" };
+    if (t > 30)
+        return { text: "text-red-600", cardBg: "bg-red-50 border-red-200", iconBg: "bg-red-100", iconText: "text-red-600" };
     return { text: "text-teal-600", cardBg: "bg-teal-50 border-teal-200", iconBg: "bg-teal-100", iconText: "text-teal-600" };
 };
 
 const getHumStyle = (val: string) => {
     const h = parseFloat(val);
-    if (isNaN(h)) return { text: "text-gray-900", cardBg: "bg-white border-gray-100", iconBg: "bg-indigo-50", iconText: "text-indigo-500" };
-    if (h < 50) return { text: "text-orange-500", cardBg: "bg-orange-50 border-orange-200", iconBg: "bg-orange-100", iconText: "text-orange-500" };
-    if (h > 80) return { text: "text-purple-600", cardBg: "bg-purple-50 border-purple-200", iconBg: "bg-purple-100", iconText: "text-purple-600" };
+    if (isNaN(h))
+        return { text: "text-gray-900", cardBg: "bg-white border-gray-100", iconBg: "bg-indigo-50", iconText: "text-indigo-500" };
+    if (h < 50)
+        return { text: "text-orange-500", cardBg: "bg-orange-50 border-orange-200", iconBg: "bg-orange-100", iconText: "text-orange-500" };
+    if (h > 80)
+        return { text: "text-purple-600", cardBg: "bg-purple-50 border-purple-200", iconBg: "bg-purple-100", iconText: "text-purple-600" };
     return { text: "text-indigo-600", cardBg: "bg-indigo-50 border-indigo-200", iconBg: "bg-indigo-100", iconText: "text-indigo-600" };
 };
 
 const getLightStyle = (val: string) => {
     const l = parseFloat(val);
-    if (isNaN(l)) return { text: "text-gray-900", cardBg: "bg-white border-gray-100", iconBg: "bg-yellow-50", iconText: "text-yellow-500" };
-    if (l < 200) return { text: "text-slate-600", cardBg: "bg-slate-50 border-slate-200", iconBg: "bg-slate-100", iconText: "text-slate-600" };
-    if (l > 800) return { text: "text-rose-500", cardBg: "bg-rose-50 border-rose-200", iconBg: "bg-rose-100", iconText: "text-rose-500" };
+    if (isNaN(l))
+        return { text: "text-gray-900", cardBg: "bg-white border-gray-100", iconBg: "bg-yellow-50", iconText: "text-yellow-500" };
+    if (l < 200)
+        return { text: "text-slate-600", cardBg: "bg-slate-50 border-slate-200", iconBg: "bg-slate-100", iconText: "text-slate-600" };
+    if (l > 800)
+        return { text: "text-rose-500", cardBg: "bg-rose-50 border-rose-200", iconBg: "bg-rose-100", iconText: "text-rose-500" };
     return { text: "text-yellow-600", cardBg: "bg-yellow-50 border-yellow-200", iconBg: "bg-yellow-100", iconText: "text-yellow-600" };
 };
 
-const DashboardPage: React.FC<DashboardPageProps> = ({
-                                                         fanOn, lightOn, pumpOn,
-                                                         currentTemp, currentHum, currentLight, realChartData
-                                                     }) => {
+const DashboardPage: React.FC<DashboardPageProps> = ({ fanOn, lightOn, pumpOn, currentTemp, currentHum, currentLight, realChartData }) => {
     const socket = useWebSocket();
     const [currentTime, setCurrentTime] = useState(new Date());
-
-    // STATE QUẢN LÝ CHẾ ĐỘ AUTO
     const [autoFan, setAutoFan] = useState(false);
     const [autoLight, setAutoLight] = useState(false);
     const [autoPump, setAutoPump] = useState(false);
-
-    // STATE QUẢN LÝ TRẠNG THÁI WAITING CHO TỪNG THIẾT BỊ
     const [pendingDevices, setPendingDevices] = useState<Record<string, boolean>>({
         "Smart Fan": false,
         "LED Light": false,
@@ -63,28 +74,32 @@ const DashboardPage: React.FC<DashboardPageProps> = ({
         return () => clearInterval(timer);
     }, []);
 
-    // LẮNG NGHE XÁC NHẬN TỪ MẠCH VẬT LÝ QUA WEBSOCKET
     useEffect(() => {
-        if (!socket) return;
+        if (!socket)
+            return;
 
-        const handleAck = (data: { deviceName: string; actionType: string }) => {
-            // Tắt biểu tượng Waiting sau 1.5s để nhìn rõ hiệu ứng
+        const handleActionEvent = (data: ActionSocketPayload) => {
+            if (data.status === 'Waiting') {
+                return;
+            }
+
             setTimeout(() => {
                 setPendingDevices(prev => ({ ...prev, [data.deviceName]: false }));
             }, 1500);
+
+            if (data.status === 'Failed') {
+                alert(`Thiet bi ${data.deviceName} khong phan hoi hoac xu ly that bai.`);
+            }
         };
 
-        socket.on('new_action_data', handleAck);
+        socket.on('new_action_data', handleActionEvent);
         return () => {
-            socket.off('new_action_data', handleAck);
+            socket.off('new_action_data', handleActionEvent);
         };
     }, [socket]);
 
-    // HÀM GỬI LỆNH XUỐNG MẠCH (ĐÃ SỬA THÀNH STRICT MODE)
     const handleDeviceToggle = async (deviceName: string, currentState: boolean) => {
         const actionType = !currentState ? "On" : "Off";
-
-        // 1. CHỈ BẬT TRẠNG THÁI WAITING, KHÔNG ĐỔI TRẠNG THÁI CÔNG TẮC
         setPendingDevices(prev => ({ ...prev, [deviceName]: true }));
 
         try {
@@ -94,42 +109,40 @@ const DashboardPage: React.FC<DashboardPageProps> = ({
                 body: JSON.stringify({ deviceName, actionType }),
             });
 
-            if (!response.ok) throw new Error("API Failed");
-
-            // 2. Timeout: Nếu 5s sau mạch không hồi đáp (mất điện, rớt mạng) -> Báo lỗi
-            setTimeout(() => {
-                setPendingDevices(prev => {
-                    if (prev[deviceName]) {
-                        alert(`⏳ Thiết bị ${deviceName} không phản hồi! (Timeout)`);
-                        return { ...prev, [deviceName]: false };
-                    }
-                    return prev;
-                });
-            }, 5000);
-
-        } catch (error) {
-            console.error("Lỗi mạng:", error);
+            if (!response.ok) {
+                throw new Error("API Failed");
+            }
+        }
+        catch (error) {
+            console.error("Loi mang:", error);
             setPendingDevices(prev => ({ ...prev, [deviceName]: false }));
-            alert(`❌ Mất kết nối đến Server!`);
+            alert("Mat ket noi den Server!");
         }
     };
 
-    // BỘ NÃO AUTO
     useEffect(() => {
         if (autoFan && currentTemp !== "--" && !pendingDevices["Smart Fan"]) {
             const t = parseFloat(currentTemp);
-            if (t > 30 && !fanOn) handleDeviceToggle("Smart Fan", false);
-            else if (t <= 30 && fanOn) handleDeviceToggle("Smart Fan", true);
+            if (t > 30 && !fanOn)
+                handleDeviceToggle("Smart Fan", false);
+            else if (t <= 30 && fanOn)
+                handleDeviceToggle("Smart Fan", true);
         }
+
         if (autoPump && currentHum !== "--" && !pendingDevices["Water Pump"]) {
             const h = parseFloat(currentHum);
-            if (h < 50 && !pumpOn) handleDeviceToggle("Water Pump", false);
-            else if (h >= 50 && pumpOn) handleDeviceToggle("Water Pump", true);
+            if (h < 50 && !pumpOn)
+                handleDeviceToggle("Water Pump", false);
+            else if (h >= 50 && pumpOn)
+                handleDeviceToggle("Water Pump", true);
         }
+
         if (autoLight && currentLight !== "--" && !pendingDevices["LED Light"]) {
             const l = parseFloat(currentLight);
-            if (l < 200 && !lightOn) handleDeviceToggle("LED Light", false);
-            else if (l >= 200 && lightOn) handleDeviceToggle("LED Light", true);
+            if (l < 200 && !lightOn)
+                handleDeviceToggle("LED Light", false);
+            else if (l >= 200 && lightOn)
+                handleDeviceToggle("LED Light", true);
         }
     }, [currentTemp, currentHum, currentLight, autoFan, autoPump, autoLight, fanOn, pumpOn, lightOn, pendingDevices]);
 
@@ -138,10 +151,7 @@ const DashboardPage: React.FC<DashboardPageProps> = ({
     const lightStyle = getLightStyle(currentLight);
 
     return (
-        // ĐIỂM QUAN TRỌNG: h-[calc(100vh-80px)] và flex flex-col để khóa chiều cao và ép các khối con co giãn
         <div className="p-2 sm:p-4 w-full max-w-7xl mx-auto flex flex-col h-[calc(100vh-80px)] overflow-hidden">
-
-            {/* TIÊU ĐỀ: Bị ép không được co lại (shrink-0) */}
             <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-4 shrink-0">
                 <h1 className="text-2xl font-bold text-gray-900">Your Dashboard today</h1>
                 <div className="text-gray-500 font-medium text-sm mt-2 sm:mt-0 bg-white px-3 py-1.5 rounded-lg border border-gray-100 shadow-sm">
@@ -149,7 +159,6 @@ const DashboardPage: React.FC<DashboardPageProps> = ({
                 </div>
             </div>
 
-            {/* 3 THẺ SENSOR NHỎ GỌN LẠI (shrink-0) */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4 shrink-0">
                 <Card className={`shadow-sm border-2 rounded-xl transition-all duration-500 ${tempStyle.cardBg}`}>
                     <CardContent className="p-4 flex items-center gap-4">
@@ -180,22 +189,17 @@ const DashboardPage: React.FC<DashboardPageProps> = ({
                 </Card>
             </div>
 
-            {/* KHU VỰC DƯỚI: Co giãn linh hoạt lấp đầy phần thừa (flex-1 min-h-0) */}
             <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 flex-1 min-h-0">
-
-                {/* CHART CARD */}
                 <Card className="shadow-sm border border-gray-100 rounded-xl xl:col-span-2 flex flex-col h-full overflow-hidden">
                     <CardContent className="p-4 flex flex-col flex-1 min-h-0">
                         <h3 className="text-lg font-bold text-gray-900 mb-2 shrink-0">Real-time Sensor Data</h3>
-
-                        {/* Wrapper bọc Recharts bắt buộc phải có flex-1 và min-h-0 thì chart mới tự ép vào khung */}
                         <div className="flex-1 w-full min-h-0">
                             <ResponsiveContainer width="100%" height="100%">
                                 <LineChart data={realChartData} margin={{ top: 5, right: 5, bottom: 5, left: -20 }}>
                                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
-                                    <XAxis dataKey="time" axisLine={false} tickLine={false} tick={{fill: '#6b7280', fontSize: 12}} dy={10} />
-                                    <YAxis yAxisId="left" axisLine={false} tickLine={false} tick={{fill: '#6b7280', fontSize: 12}} domain={['auto', 'auto']} />
-                                    <YAxis yAxisId="right" orientation="right" axisLine={false} tickLine={false} tick={{fill: '#eab308', fontSize: 12}} domain={['auto', 'auto']} />
+                                    <XAxis dataKey="time" axisLine={false} tickLine={false} tick={{ fill: '#6b7280', fontSize: 12 }} dy={10} />
+                                    <YAxis yAxisId="left" axisLine={false} tickLine={false} tick={{ fill: '#6b7280', fontSize: 12 }} domain={['auto', 'auto']} />
+                                    <YAxis yAxisId="right" orientation="right" axisLine={false} tickLine={false} tick={{ fill: '#eab308', fontSize: 12 }} domain={['auto', 'auto']} />
                                     <Tooltip contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
                                     <Line yAxisId="left" type="monotone" dataKey="Temperature" stroke="#2dd4bf" strokeWidth={3} dot={false} activeDot={{ r: 6 }} isAnimationActive={false} />
                                     <Line yAxisId="left" type="monotone" dataKey="Humidity" stroke="#312e81" strokeWidth={3} dot={false} activeDot={{ r: 6 }} isAnimationActive={false} />
@@ -203,7 +207,6 @@ const DashboardPage: React.FC<DashboardPageProps> = ({
                                 </LineChart>
                             </ResponsiveContainer>
                         </div>
-
                         <div className="flex justify-center gap-6 mt-3 shrink-0 text-xs text-gray-600 font-medium">
                             <div className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#2dd4bf]"></span> Temperature</div>
                             <div className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#312e81]"></span> Humidity</div>
@@ -212,18 +215,14 @@ const DashboardPage: React.FC<DashboardPageProps> = ({
                     </CardContent>
                 </Card>
 
-                {/* CONTROLS CARD */}
                 <Card className="shadow-sm border border-gray-100 rounded-xl flex flex-col h-full overflow-hidden">
                     <CardContent className="p-4 flex flex-col flex-1 overflow-y-auto">
                         <h3 className="text-lg font-bold text-gray-900 mb-4 shrink-0">Device Controls</h3>
                         <div className="space-y-3">
-
-                            {/* Smart Fan */}
                             <div className="p-3 bg-gray-50 border border-gray-100 rounded-lg">
                                 <div className="flex items-center justify-between mb-2">
                                     <div className="flex items-center gap-2 text-gray-700 font-semibold text-sm"><Fan className="w-4 h-4 text-teal-500" /> Smart Fan</div>
                                     <div className="flex items-center gap-2">
-                                        {/* GIAO DIỆN TRẠNG THÁI WAITING */}
                                         {pendingDevices["Smart Fan"] && (
                                             <div className="flex items-center gap-1.5 bg-orange-100 px-2 py-1 rounded text-orange-600">
                                                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -239,7 +238,6 @@ const DashboardPage: React.FC<DashboardPageProps> = ({
                                 </div>
                             </div>
 
-                            {/* LED Light */}
                             <div className="p-3 bg-gray-50 border border-gray-100 rounded-lg">
                                 <div className="flex items-center justify-between mb-2">
                                     <div className="flex items-center gap-2 text-gray-700 font-semibold text-sm"><Lightbulb className="w-4 h-4 text-yellow-500" /> LED Light</div>
@@ -259,7 +257,6 @@ const DashboardPage: React.FC<DashboardPageProps> = ({
                                 </div>
                             </div>
 
-                            {/* Water Pump */}
                             <div className="p-3 bg-gray-50 border border-gray-100 rounded-lg">
                                 <div className="flex items-center justify-between mb-2">
                                     <div className="flex items-center gap-2 text-gray-700 font-semibold text-sm"><Droplet className="w-4 h-4 text-blue-500" /> Water Pump</div>
@@ -278,7 +275,6 @@ const DashboardPage: React.FC<DashboardPageProps> = ({
                                     <Switch checked={autoPump} onCheckedChange={setAutoPump} className="scale-75 origin-right data-[state=checked]:bg-blue-500" />
                                 </div>
                             </div>
-
                         </div>
                     </CardContent>
                 </Card>
